@@ -1,0 +1,71 @@
+# eBay Automation Project Configuration
+
+# Application Under Test
+aut:
+  base_url: "https://www.ebay.com"
+  name: "eBay"
+  environment: "production"
+
+# Browser Configuration
+browser:
+  type: "chromium"  # chromium, firefox, webkit
+  headless: false
+  slow_mo: 100  # Milliseconds to slow down Playwright operations
+  viewport:
+    width: 1920
+    height: 1080
+  args:
+    - "--start-maximized"
+    - "--disable-blink-features=AutomationControlled"
+  
+# Timeouts (in milliseconds)
+timeouts:
+  default: 30000
+  navigation: 60000
+  element_wait: 10000
+  page_load: 60000
+
+# Test Data
+test_data:
+  default_search_query: "shoes"
+  default_max_price: 220
+  default_items_limit: 5
+  
+# Credentials (Use environment variables in production!)
+credentials:
+  email: ""  # Set via environment variable: EBAY_EMAIL
+  password: ""  # Set via environment variable: EBAY_PASSWORD
+
+# Screenshots
+screenshots:
+  enabled: true
+  on_failure: true
+  on_success: false
+  path: "screenshots"
+  format: "png"
+
+# Logging
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "reports/automation.log"
+
+# Allure Reporting
+allure:
+  results_dir: "reports/allure-results"
+  report_dir: "reports/allure-report"
+
+# Retry Configuration
+retry:
+  max_attempts: 3
+  delay_seconds: 2
+
+# Performance
+performance:
+  page_load_strategy: "domcontentloaded"  # none, domcontentloaded, load, networkidle
+  enable_tracing: false
+  
+# Data-Driven Testing
+data_driven:
+  test_data_file: "config/test_data.json"
+  data_format: "json"  # json, csv, yaml

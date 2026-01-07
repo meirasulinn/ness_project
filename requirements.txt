@@ -1,0 +1,19 @@
+# Core Testing Framework
+pytest==7.4.3
+pytest-html==4.1.1
+pytest-xdist==3.5.0
+
+# Playwright
+playwright>=1.48.0
+
+# Allure Reporting
+allure-pytest==2.13.2
+
+# Data Handling
+pyyaml==6.0.1
+python-dotenv==1.0.0
+
+# Utilities
+Pillow>=10.0.0
+requests==2.31.0
+

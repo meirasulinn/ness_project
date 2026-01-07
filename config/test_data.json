@@ -1,0 +1,79 @@
+{
+  "test_scenarios": [
+    {
+      "scenario_id": "TC001",
+      "description": "Search for shoes under budget and verify cart total",
+      "enabled": true,
+      "test_data": {
+        "search_query": "shoes",
+        "max_price": 220,
+        "items_limit": 5,
+        "budget_per_item": 220
+      },
+      "expected_results": {
+        "min_items_found": 1,
+        "cart_total_within_budget": true
+      }
+    },
+    {
+      "scenario_id": "TC002",
+      "description": "Search for laptops with higher budget",
+      "enabled": true,
+      "test_data": {
+        "search_query": "laptop",
+        "max_price": 1000,
+        "items_limit": 3,
+        "budget_per_item": 1000
+      },
+      "expected_results": {
+        "min_items_found": 1,
+        "cart_total_within_budget": true
+      }
+    },
+    {
+      "scenario_id": "TC003",
+      "description": "Search for watches with medium budget",
+      "enabled": false,
+      "test_data": {
+        "search_query": "watch",
+        "max_price": 500,
+        "items_limit": 4,
+        "budget_per_item": 500
+      },
+      "expected_results": {
+        "min_items_found": 1,
+        "cart_total_within_budget": true
+      }
+    },
+    {
+      "scenario_id": "TC004",
+      "description": "Search for books with low budget",
+      "enabled": true,
+      "test_data": {
+        "search_query": "python programming book",
+        "max_price": 50,
+        "items_limit": 5,
+        "budget_per_item": 50
+      },
+      "expected_results": {
+        "min_items_found": 1,
+        "cart_total_within_budget": true
+      }
+    }
+  ],
+  
+  "price_filters": {
+    "min_price_selector": "input[aria-label*='Minimum Value']",
+    "max_price_selector": "input[aria-label*='Maximum Value']",
+    "submit_button": "button[aria-label='Submit price range']"
+  },
+  
+  "pagination": {
+    "next_button_selectors": [
+      "a.pagination__next",
+      "nav.pagination a[rel='next']",
+      "button:has-text('Next')"
+    ],
+    "max_pages_to_scan": 5
+  }
+}
