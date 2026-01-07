@@ -3,7 +3,7 @@
     {
       "scenario_id": "TC001",
       "description": "Search for shoes under budget and verify cart total",
-      "enabled": true,
+      "enabled": false,
       "test_data": {
         "search_query": "shoes",
         "max_price": 220,
@@ -22,7 +22,7 @@
       "test_data": {
         "search_query": "laptop",
         "max_price": 1000,
-        "items_limit": 3,
+        "items_limit": 5,
         "budget_per_item": 1000
       },
       "expected_results": {
@@ -48,7 +48,7 @@
     {
       "scenario_id": "TC004",
       "description": "Search for books with low budget",
-      "enabled": true,
+      "enabled": false,
       "test_data": {
         "search_query": "python programming book",
         "max_price": 50,

@@ -1,4 +1,3 @@
-# eBay Automation Project Configuration
 
 # Application Under Test
 aut:
@@ -8,9 +7,9 @@ aut:
 
 # Browser Configuration
 browser:
-  type: "chromium"  # chromium, firefox, webkit
+  type: "chromium"  
   headless: false
-  slow_mo: 100  # Milliseconds to slow down Playwright operations
+  slow_mo: 100 
   viewport:
     width: 1920
     height: 1080
@@ -31,10 +30,10 @@ test_data:
   default_max_price: 220
   default_items_limit: 5
   
-# Credentials (Use environment variables in production!)
+# Credentials 
 credentials:
-  email: ""  # Set via environment variable: EBAY_EMAIL
-  password: ""  # Set via environment variable: EBAY_PASSWORD
+  email: ""  
+  password: ""  
 
 # Screenshots
 screenshots:
@@ -46,7 +45,7 @@ screenshots:
 
 # Logging
 logging:
-  level: "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  level: "INFO"  
   format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
   file: "reports/automation.log"
 
@@ -62,10 +61,10 @@ retry:
 
 # Performance
 performance:
-  page_load_strategy: "domcontentloaded"  # none, domcontentloaded, load, networkidle
+  page_load_strategy: "domcontentloaded"  
   enable_tracing: false
   
 # Data-Driven Testing
 data_driven:
   test_data_file: "config/test_data.json"
-  data_format: "json"  # json, csv, yaml
+  data_format: "json"  

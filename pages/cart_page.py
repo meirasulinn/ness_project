@@ -1,70 +1,58 @@
-"""
-Cart Page - Shopping Cart Management
-Handles cart viewing, validation, and checkout operations
-"""
+
 import re
 from typing import List, Dict, Optional
 from pages.base_page import BasePage, screenshot_on_failure
 from playwright.sync_api import Page
 
-
 class CartPage(BasePage):
-    """
-    eBay Cart Page Object
-    Manages shopping cart operations and validations
-    """
     
-    # Locators
-    CART_ICON = "a[href*='cart'], li[data-test-id='gh-cart-n'] a"
-    CART_BUTTON = "button:has-text('Cart'), a:has-text('Cart')"
     
-    # Cart Items
-    CART_ITEMS = "div.cart-bucket div.item, div[data-test-id='cart-item']"
+    CART_ICON = "#gh > nav > div.gh-nav__right-wrap > div.gh-cart > div > a"  # Use more specific selector
+    CART_BUTTON = "#gh > nav > div.gh-nav__right-wrap > div.gh-cart > div > a > span"
+    
+    CART_ITEMS = "#mainContent > div > div.columns > div.left-column > div.app-cart > div > ul > li"
     ITEM_TITLE = "div.item-title, h3.item__title"
     ITEM_PRICE = "span.item-price, div.item__price"
     ITEM_QUANTITY = "input[aria-label*='quantity'], select[aria-label*='Quantity']"
-    REMOVE_ITEM = "button:has-text('Remove'), button[aria-label='Remove']"
+    REMOVE_ITEM = "div.foot-action-link button, button[data-test-id='cart-remove-item']"  # Simplified for first match
     
-    # Cart Summary
     SUBTOTAL = "div[data-test-id='SUBTOTAL'] span, td:has-text('Subtotal') + td"
     CART_TOTAL = "div[data-test-id='TOTAL'] span, div.cart-summary-line-desc:has-text('Total') + div"
     
-    # Alternative selectors for cart total
     ALT_SUBTOTAL = "span.font-title-3"
     ALT_TOTAL = "div.cart__summary div:has-text('$')"
     
-    # Empty cart
     EMPTY_CART_MESSAGE = "div:has-text('You don\\'t have any items'), h1:has-text('Your shopping cart is empty')"
     
-    # Checkout
     CHECKOUT_BUTTON = "button:has-text('Go to checkout'), button[data-test-id='cta-top']"
     
     def __init__(self, page: Page):
-        """
-        Initialize Cart Page
         
-        Args:
-            page: Playwright Page instance
-        """
         super().__init__(page)
         self.cart_url = f"{self.config.base_url}/sh/sc/"
     
     @screenshot_on_failure
     def navigate_to_cart(self) -> None:
-        """Navigate to shopping cart"""
+        
         self.logger.info("Navigating to shopping cart")
         
         try:
-            # Try clicking cart icon
+            self.wait(3000)
+            
             if self.is_visible(self.CART_ICON, timeout=5000):
                 self.click(self.CART_ICON)
             elif self.is_visible(self.CART_BUTTON, timeout=5000):
                 self.click(self.CART_BUTTON)
             else:
-                # Direct navigation as fallback
                 self.navigate_to(self.cart_url)
             
-            self.wait(2000)
+            self.wait(5000)
+            
+            if "verify" in self.page.url.lower() or self.is_visible("text=Please verify yourself", timeout=3000):
+                self.logger.error("eBay verification page detected - bot detection triggered")
+                self.take_screenshot("verification_page_detected")
+                raise Exception("eBay requires human verification - please run test with headed mode or adjust automation settings")
+            
             self.take_screenshot("cart_page")
             
         except Exception as e:
@@ -72,12 +60,7 @@ class CartPage(BasePage):
             self.navigate_to(self.cart_url)
     
     def is_cart_empty(self) -> bool:
-        """
-        Check if cart is empty
         
-        Returns:
-            True if cart empty, False otherwise
-        """
         is_empty = self.is_visible(self.EMPTY_CART_MESSAGE, timeout=5000)
         
         if is_empty:
@@ -85,13 +68,46 @@ class CartPage(BasePage):
         
         return is_empty
     
-    def get_cart_items_count(self) -> int:
-        """
-        Get number of items in cart
+    def clear_cart(self) -> bool:
         
-        Returns:
-            Number of items
-        """
+        try:
+            self.logger.info("Clearing shopping cart")
+            self.navigate_to_cart()
+            
+            if self.is_cart_empty():
+                self.logger.info("Cart is already empty")
+                return True
+            
+            removed_count = 0
+            max_attempts = 20  # Safety limit
+            
+            while not self.is_cart_empty() and removed_count < max_attempts:
+                try:
+                    if self.is_visible(self.REMOVE_ITEM, timeout=3000):
+                        self.click(self.REMOVE_ITEM)
+                        removed_count += 1
+                        self.logger.info(f"Removed item {removed_count}")
+                        self.wait(1500)  # Wait for removal to complete
+                    else:
+                        break
+                except Exception as e:
+                    self.logger.warning(f"Failed to remove item: {str(e)}")
+                    break
+            
+            is_empty = self.is_cart_empty()
+            if is_empty:
+                self.logger.info(f"Cart cleared successfully - removed {removed_count} items")
+            else:
+                self.logger.warning(f"Cart may still have items after removing {removed_count}")
+            
+            return is_empty
+            
+        except Exception as e:
+            self.logger.error(f"Failed to clear cart: {str(e)}")
+            return False
+    
+    def get_cart_items_count(self) -> int:
+        
         try:
             items = self.page.locator(self.CART_ITEMS).all()
             count = len(items)
@@ -101,12 +117,7 @@ class CartPage(BasePage):
             return 0
     
     def get_cart_items(self) -> List[Dict[str, any]]:
-        """
-        Get all cart items with details
         
-        Returns:
-            List of cart item dictionaries
-        """
         items = []
         
         try:
@@ -114,16 +125,13 @@ class CartPage(BasePage):
             
             for i, item in enumerate(cart_items):
                 try:
-                    # Extract title
                     title_elem = item.locator(self.ITEM_TITLE)
                     title = title_elem.text_content() if title_elem.count() > 0 else "Unknown"
                     
-                    # Extract price
                     price_elem = item.locator(self.ITEM_PRICE)
                     price_text = price_elem.text_content() if price_elem.count() > 0 else "$0"
                     price = self.extract_price(price_text)
                     
-                    # Extract quantity
                     qty_elem = item.locator(self.ITEM_QUANTITY)
                     quantity = 1
                     if qty_elem.count() > 0:
@@ -150,42 +158,23 @@ class CartPage(BasePage):
             return []
     
     def extract_price(self, price_text: str) -> Optional[float]:
-        """
-        Extract numeric price from text
-        
-        Args:
-            price_text: Price text (e.g., "$220.00")
-            
-        Returns:
-            Numeric price or None
-        """
         try:
-            # Remove currency symbols and commas
-            clean_text = price_text.replace(',', '').replace('$', '').replace('US', '').strip()
-            
-            # Extract number
-            match = re.search(r'\d+\.?\d*', clean_text)
-            if match:
-                return float(match.group())
-            
+            import re
+            if not price_text:
+                return None
+            price_match = re.search(r'\$?([\d,]+\.?\d*)', price_text.replace(',', ''))
+            if price_match:
+                return float(price_match.group(1))
             return None
         except:
             return None
     
     def get_subtotal(self) -> Optional[float]:
-        """
-        Get cart subtotal
-        
-        Returns:
-            Subtotal amount or None
-        """
         try:
-            # Try primary selector
             if self.is_visible(self.SUBTOTAL, timeout=5000):
                 subtotal_text = self.get_text(self.SUBTOTAL)
                 return self.extract_price(subtotal_text)
             
-            # Try alternative selector
             if self.is_visible(self.ALT_SUBTOTAL, timeout=3000):
                 subtotal_text = self.get_text(self.ALT_SUBTOTAL)
                 return self.extract_price(subtotal_text)
@@ -198,25 +187,17 @@ class CartPage(BasePage):
             return None
     
     def get_cart_total(self) -> Optional[float]:
-        """
-        Get cart total (includes taxes, shipping if calculated)
         
-        Returns:
-            Total amount or None
-        """
         try:
-            # Try primary selector
             if self.is_visible(self.CART_TOTAL, timeout=5000):
                 total_text = self.get_text(self.CART_TOTAL)
                 return self.extract_price(total_text)
             
-            # Try getting subtotal as fallback
             subtotal = self.get_subtotal()
             if subtotal:
                 self.logger.info("Using subtotal as cart total")
                 return subtotal
             
-            # Calculate from items as last resort
             items = self.get_cart_items()
             if items:
                 calculated_total = sum(item['total'] for item in items)
@@ -231,16 +212,7 @@ class CartPage(BasePage):
             return None
     
     def validate_cart_total(self, expected_max: float, tolerance: float = 0.01) -> bool:
-        """
-        Validate cart total is within expected range
         
-        Args:
-            expected_max: Maximum expected total
-            tolerance: Tolerance for comparison
-            
-        Returns:
-            True if valid, False otherwise
-        """
         try:
             actual_total = self.get_cart_total()
             
@@ -267,44 +239,29 @@ class CartPage(BasePage):
         budget_per_item: float,
         items_count: int
     ) -> tuple[bool, Dict[str, any]]:
-        """
-        Assert cart total does not exceed budget
-        Main function for requirement: assertCartTotalNotExceeds
         
-        Args:
-            budget_per_item: Budget per item
-            items_count: Expected number of items
-            
-        Returns:
-            Tuple of (assertion_passed, details_dict)
-        """
         try:
             self.logger.info(
                 f"Asserting cart total not exceeds: "
                 f"${budget_per_item} x {items_count} = ${budget_per_item * items_count}"
             )
             
-            # Get cart details
             cart_items = self.get_cart_items()
             actual_count = len(cart_items)
             cart_total = self.get_cart_total()
             expected_max = budget_per_item * items_count
             
-            # Take screenshot
             self.take_screenshot("cart_assertion_check")
             
-            # Prepare results
             passed = True
             messages = []
             
-            # Check item count
             if actual_count != items_count:
                 messages.append(
                     f"Item count mismatch: expected {items_count}, got {actual_count}"
                 )
                 self.logger.warning(messages[-1])
             
-            # Check total
             if cart_total is None:
                 passed = False
                 messages.append("Could not retrieve cart total")
@@ -323,7 +280,8 @@ class CartPage(BasePage):
             
             details = {
                 'passed': passed,
-                'actual_total': cart_total,
+                'total': cart_total,  # Changed from 'actual_total' to match test expectations
+                'actual_total': cart_total,  # Keep for backward compatibility
                 'expected_max': expected_max,
                 'budget_per_item': budget_per_item,
                 'expected_items': items_count,
@@ -332,7 +290,6 @@ class CartPage(BasePage):
                 'messages': messages
             }
             
-            # Take final screenshot
             screenshot_name = "cart_assertion_passed" if passed else "cart_assertion_failed"
             self.take_screenshot(screenshot_name)
             

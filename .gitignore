@@ -34,17 +34,14 @@ env/
 .cache/
 
 # Reports
-reports/
-*.html
+reports/*.html
+reports/allure-results/
+reports/allure-report/
 *.log
 
 # Screenshots
 screenshots/
 *.png
-
-# Allure
-allure-results/
-allure-report/
 
 # IDE
 .vscode/

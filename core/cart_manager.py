@@ -1,51 +1,22 @@
-"""
-Cart Manager - Shopping Cart Business Logic
-Implements addItemsToCart and cart validation functionality
-"""
+
 from typing import List, Dict, Tuple
 from playwright.sync_api import Page
 from pages.product_page import ProductPage
 from pages.cart_page import CartPage
 from utils.logger_config import LoggerConfig
 
-
 class CartManager:
-    """
-    Manages shopping cart operations
-    Implements addItemsToCart and assertCartTotalNotExceeds requirements
-    """
+    
     
     def __init__(self, page: Page):
-        """
-        Initialize Cart Manager
         
-        Args:
-            page: Playwright Page instance
-        """
         self.page = page
         self.product_page = ProductPage(page)
         self.cart_page = CartPage(page)
         self.logger = LoggerConfig.get_logger(__name__)
     
     def add_items_to_cart(self, urls: List[str]) -> Dict[str, any]:
-        """
-        Add multiple items to cart
-        Main implementation of addItemsToCart requirement
         
-        Args:
-            urls: List of product URLs to add
-            
-        Returns:
-            Dictionary with results summary
-            
-        Process:
-            1. Loop through each URL
-            2. Navigate to product page
-            3. Select random variants if available
-            4. Add to cart
-            5. Take screenshot and log
-            6. Return to continue shopping
-        """
         self.logger.info(f"Adding {len(urls)} items to cart")
         
         results = {
@@ -62,17 +33,14 @@ class CartManager:
                 self.logger.info(f"URL: {url}")
                 self.logger.info(f"{'='*60}")
                 
-                # Navigate to product page
                 self.product_page.navigate_to_product(url)
                 
-                # Get product details
                 product_title = self.product_page.get_product_title()
                 product_price = self.product_page.get_product_price()
                 
                 self.logger.info(f"Product: {product_title}")
                 self.logger.info(f"Price: ${product_price}")
                 
-                # Attempt to add to cart with variants
                 success = self.product_page.add_to_cart_with_variants(quantity=1)
                 
                 if success:
@@ -85,7 +53,21 @@ class CartManager:
                         'status': 'added',
                         'success': True
                     })
-                    self.logger.info(f"✓ Successfully added item {i+1}")
+                    self.logger.info(f"Successfully added item {i+1}")
+                    
+                    try:
+                        self.product_page.page.keyboard.press("Escape")
+                        self.product_page.wait(1000)
+                        
+                        self.product_page.page.evaluate("window.scrollTo(0, 0)")
+                        self.product_page.wait(500)
+                        
+                        ebay_logo = self.product_page.page.locator("#gh-logo, a[aria-label='eBay Home']").first
+                        ebay_logo.click(timeout=5000)
+                        self.product_page.wait(2000)
+                        self.logger.info("Clicked eBay logo - returned to homepage")
+                    except Exception as nav_error:
+                        self.logger.warning(f"Could not navigate back: {str(nav_error)}")
                 else:
                     results['failed'] += 1
                     results['items'].append({
@@ -97,7 +79,7 @@ class CartManager:
                         'success': False,
                         'error': 'Failed to add to cart'
                     })
-                    self.logger.warning(f"✗ Failed to add item {i+1}")
+                    self.logger.warning(f"Failed to add item {i+1}")
                 
             except Exception as e:
                 results['failed'] += 1
@@ -108,9 +90,8 @@ class CartManager:
                     'success': False,
                     'error': str(e)
                 })
-                self.logger.error(f"✗ Exception adding item {i+1}: {str(e)}")
+                self.logger.error(f"Exception adding item {i+1}: {str(e)}")
         
-        # Summary
         self.logger.info(f"\n{'='*60}")
         self.logger.info(f"Add to Cart Summary:")
         self.logger.info(f"Total Items: {results['total_items']}")
@@ -125,25 +106,7 @@ class CartManager:
         budget_per_item: float,
         items_count: int
     ) -> Tuple[bool, Dict[str, any]]:
-        """
-        Assert cart total does not exceed budget
-        Main implementation of assertCartTotalNotExceeds requirement
         
-        Args:
-            budget_per_item: Budget allocated per item
-            items_count: Expected number of items in cart
-            
-        Returns:
-            Tuple of (assertion_passed, details_dict)
-            
-        Process:
-            1. Navigate to cart
-            2. Extract cart total
-            3. Calculate expected maximum (budget_per_item * items_count)
-            4. Verify actual total <= expected maximum
-            5. Take screenshot
-            6. Return validation result
-        """
         self.logger.info(
             f"\n{'='*60}\n"
             f"Asserting Cart Total Not Exceeds:\n"
@@ -153,21 +116,22 @@ class CartManager:
             f"{'='*60}"
         )
         
+        self.logger.info("Waiting 5 seconds before accessing cart to avoid bot detection...")
+        import time
+        time.sleep(5)
+        
         try:
-            # Navigate to cart
             self.cart_page.navigate_to_cart()
             
-            # Perform assertion using CartPage method
             passed, details = self.cart_page.assert_cart_total_not_exceeds(
                 budget_per_item,
                 items_count
             )
             
-            # Log results
             if passed:
-                self.logger.info(f"✓ ASSERTION PASSED: Cart total is within budget")
+                self.logger.info(f"ASSERTION PASSED: Cart total is within budget")
             else:
-                self.logger.error(f"✗ ASSERTION FAILED: Cart total exceeds budget")
+                self.logger.error(f"ASSERTION FAILED: Cart total exceeds budget")
             
             for message in details.get('messages', []):
                 self.logger.info(f"  - {message}")
@@ -183,12 +147,7 @@ class CartManager:
             }
     
     def get_cart_summary(self) -> Dict[str, any]:
-        """
-        Get current cart summary
         
-        Returns:
-            Dictionary with cart details
-        """
         try:
             self.cart_page.navigate_to_cart()
             
